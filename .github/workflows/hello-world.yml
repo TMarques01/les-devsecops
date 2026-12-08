@@ -1,0 +1,44 @@
+name: Hello World
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+
+# Least privilege for the GITHUB_TOKEN: read the code, comment on PRs when gitleaks finds a leak.
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  hello:
+    name: Hello World + secret scan
+    runs-on: ubuntu-latest
+    steps:
+      # Action 1: clone the repository into the runner (full history so gitleaks can scan the commits).
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Action 2: install Node.js on the runner (Juice Shop supports Node 22 - 26).
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Say hello
+        run: |
+          echo "Hello World from ${{ github.repository }}!"
+          echo "Event: ${{ github.event_name }} | Branch: ${{ github.ref_name }} | Commit: ${{ github.sha }}"
+          echo "Node $(node --version), npm $(npm --version)"
+
+      # Action 3: scan the pushed / PR commits for hardcoded secrets.
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }} # Only required for Organizations, not personal accounts.
